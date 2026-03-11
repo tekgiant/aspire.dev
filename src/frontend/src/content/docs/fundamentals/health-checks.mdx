@@ -135,6 +135,32 @@ Aspire integrations can also register additional health checks for your app. The
 
 If either of these operations fail, the corresponding health check also fails.
 
+If you want to surface the underlying health checks that make an app healthy/unhealthy/degraded, you can configure the `/health` endpoint to return a JSON response with more detailed information that includes the status and details of the underlying health checks. For convenience you may use our preconfigured response writer for this by modifying the `MapHealthChecks` call in the `MapDefaultEndpoints` method:
+
+```csharp title="Extensions.cs"
+using Aspire.HealthChecks;
+
+//...
+
+public static WebApplication MapDefaultEndpoints(this WebApplication app)
+{
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions
+        {
+            ResponseWriter = AspireHealthCheckResponseWriter.WriteResponse; // Preconfigured response writer that returns a JSON response with the status and details of the underlying health checks
+        });
+    }
+
+    return app;
+}
+```
+
+The preceding code:
+- Configures the `/health` endpoint to use the `HealthCheckResponseWriter.WriteResponse` method, which returns a JSON response with the status and details of the underlying health checks.
+
+> Note that these health checks are only made available in the Development environment. Take caution when enabling health checks in Production, especially when returning detailed information beyond the typical Healthy/Unhealthy/Degraded status, as this may expose sensitive information about your app's internal state.
+
 ### Configure health checks
 
 You can disable health checks for a given integration using one of the available configuration options. Aspire integrations support [Microsoft.Extensions.Configurations](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration) to apply settings through config files such as _appsettings.json_:
